@@ -1,0 +1,32 @@
+name: Make clips from sources
+
+on:
+  push:
+    paths: ["sources.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: queue
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python prepare_clips.py
+      - name: Save clips to the queue
+        run: |
+          git config user.name "clipper-bot"
+          git config user.email "clipper-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "Prepared clips" && git pull --rebase && git push)

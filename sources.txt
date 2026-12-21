@@ -1,0 +1,3 @@
+# One source per line:  direct video link | title | description | tags (comma separated) | number of clips
+# Example (delete the # to use):
+# https://example.com/campaign-stream.mp4 | CORE funniest moments | Clips from CORE. Credit: CORE. #core | core,clips | 8
