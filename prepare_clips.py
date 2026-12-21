@@ -1,9 +1,9 @@
 """Read sources.txt, download each source video, pick the best moments, cut them
 into vertical clips, and put them (with title/description) in queue/.
 
-Picking: if ANTHROPIC_API_KEY is set, the audio is transcribed (faster-whisper)
-and Claude chooses the best moments and writes titles/descriptions.
-Otherwise (or if that fails) it falls back to the loudest moments."""
+Free mode (default): loudest moments + titles/descriptions from the words spoken
+(faster-whisper). Optional paid mode: set ANTHROPIC_API_KEY and Claude picks and
+writes titles."""
 import json, os, re, shutil, subprocess, time, urllib.request
 
 import numpy as np
@@ -129,6 +129,21 @@ def ai_pick(segs, total, count, name):
     return [(s, e, t, d) for _, s, e, t, d in chosen]
 
 
+def free_meta(segs, s, e, show):
+    """Free title/description from the words spoken inside the clip (no API)."""
+    inside = [x for x in segs if x[1] > s and x[0] < e and x[2]]
+    if not inside:
+        return None, None
+    text = " ".join(x[2] for x in inside).strip()
+    best = max(inside, key=lambda x: len(x[2]))[2].strip(" .,-!?")
+    if len(best) > 60:
+        best = best[:60].rsplit(" ", 1)[0]
+    if len(best) < 8:
+        return None, None
+    title = f"{best[0].upper()}{best[1:]} | {show}"[:100]
+    return title, f"\"{text[:250].strip()}\""
+
+
 def process(line):
     parts = [p.strip() for p in line.split("|")]
     url = parts[0]
@@ -142,14 +157,24 @@ def process(line):
     download(url, src)
     smooth, total = loudness(src)
 
-    picks = None
-    if API_KEY:
+    segs = None
+    if API_KEY or os.environ.get("TRANSCRIBE", "1") != "0":
         try:
-            picks = ai_pick(transcribe(src), total, count, title)
+            segs = transcribe(src)          # free, runs on the GitHub runner
+        except Exception as e:
+            print("Transcription failed, continuing without it:", e)
+
+    picks = None
+    if API_KEY and segs:
+        try:
+            picks = ai_pick(segs, total, count, title)
         except Exception as e:
             print("AI picking failed, using loudest moments instead:", e)
     if not picks:
-        picks = [(s, e, None, None) for s, e in pick(smooth, total, count)]
+        picks = []
+        for s, e in pick(smooth, total, count):
+            t_, d_ = free_meta(segs, s, e, title) if segs else (None, None)
+            picks.append((s, e, t_, d_))
 
     stamp = time.strftime("%Y%m%d%H%M%S")
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:30] or "clip"

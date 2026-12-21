@@ -2,7 +2,10 @@ name: Upload next clip
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 minutes (GitHub may delay runs a few minutes)
+    - cron: "0 */4 * * *"   # 6 per day = the free YouTube quota. Run times can slip a few minutes.
+  workflow_run:
+    workflows: ["Make clips from sources"]
+    types: [completed]       # post the first clip right after new clips are made
   workflow_dispatch:
 
 permissions:

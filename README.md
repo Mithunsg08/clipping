@@ -8,7 +8,7 @@ Flow: sources.txt -> auto-cut clips in queue/ -> scheduled YouTube upload -> cli
 2. Saving the file starts "Make clips from sources". It downloads the video,
    picks the best moments and cuts vertical clips, with a title and description for each,
    and saves them in `queue/`. Handled lines move to `done.txt` (or `failed.txt`).
-3. Every 30 minutes "Upload next clip" posts the oldest clip as a Short with its
+3. Every 4 hours (and right after new clips are made) "Upload next clip" posts the oldest clip as a Short with its
    title, description and tags, logs it in `posted.csv`, and deletes it from `queue/`.
 
 ## Source links
@@ -30,8 +30,15 @@ supported: downloading from YouTube breaks its terms and gets blocked on GitHub.
 - Clips are chosen by loud moments, not by understanding the video. Titles come from your template.
 - Check every clip against the campaign rules.
 
-## Smart picking (optional)
-Add a repo secret ANTHROPIC_API_KEY (from console.anthropic.com; billed separately).
+## Free mode and optional smart picking
+Default (free): titles/descriptions come from the words spoken in each clip.
+Optional paid upgrade: add a repo secret ANTHROPIC_API_KEY (from console.anthropic.com; billed separately).
 Then prepare_clips.py transcribes the audio with faster-whisper and Claude picks the
 best 15-45s moments and writes titles and descriptions. Without the key, or if it
 fails, it falls back to the loudest moments and your title template.
+
+## Staying free
+- GitHub Actions: a private repo gets 2,000 free minutes/month (enough for the 4-hour
+  schedule plus about 90 hours of source video). Public repos are unlimited, but the queue is public.
+- YouTube API: free, but the default quota is ~6 uploads/day, so the schedule is every 4 hours.
+  Extra runs stop cleanly and keep the clip queued.

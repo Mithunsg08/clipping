@@ -4,6 +4,7 @@ import csv, datetime, glob, json, os
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
 
@@ -55,8 +56,14 @@ def main():
         media_body=MediaFileUpload(path, chunksize=-1, resumable=True),
     )
     resp = None
-    while resp is None:
-        _, resp = req.next_chunk()
+    try:
+        while resp is None:
+            _, resp = req.next_chunk()
+    except HttpError as e:
+        if "quotaExceeded" in str(e) or "uploadLimitExceeded" in str(e):
+            print("YouTube daily upload limit reached. Clip stays in the queue; will retry later.")
+            return
+        raise
     vid = resp["id"]
     print("Uploaded:", f"https://youtube.com/shorts/{vid}")
 
