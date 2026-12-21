@@ -6,7 +6,7 @@ Flow: sources.txt -> auto-cut clips in queue/ -> scheduled YouTube upload -> cli
 1. Edit `sources.txt` on GitHub and add a line:
    direct video link | title | description | tags | number of clips
 2. Saving the file starts "Make clips from sources". It downloads the video,
-   finds the loudest moments, cuts vertical 30s clips (title "Title (Part N)")
+   picks the best moments and cuts vertical clips, with a title and description for each,
    and saves them in `queue/`. Handled lines move to `done.txt` (or `failed.txt`).
 3. Every 30 minutes "Upload next clip" posts the oldest clip as a Short with its
    title, description and tags, logs it in `posted.csv`, and deletes it from `queue/`.
@@ -29,3 +29,9 @@ supported: downloading from YouTube breaks its terms and gets blocked on GitHub.
 - Deleted clips stay in git history, so the repo slowly grows. Start a fresh repo near 1 GB.
 - Clips are chosen by loud moments, not by understanding the video. Titles come from your template.
 - Check every clip against the campaign rules.
+
+## Smart picking (optional)
+Add a repo secret ANTHROPIC_API_KEY (from console.anthropic.com; billed separately).
+Then prepare_clips.py transcribes the audio with faster-whisper and Claude picks the
+best 15-45s moments and writes titles and descriptions. Without the key, or if it
+fails, it falls back to the loudest moments and your title template.

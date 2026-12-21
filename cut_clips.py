@@ -51,7 +51,7 @@ def cut(src, start, end, name, caption="", mode="blur", outdir="clips"):
     else:
         fc = base.replace("[v0]", "[v]")
 
-    cmd = ["ffmpeg", "-y", "-ss", str(a), "-to", str(b), "-i", src,
+    cmd = ["ffmpeg", "-v", "error", "-y", "-ss", str(a), "-to", str(b), "-i", src,
            "-filter_complex", fc, "-map", "[v]", "-map", "0:a?",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
            "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]
